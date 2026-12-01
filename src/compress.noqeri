@@ -17,3 +17,19 @@ export function compressRle(src: []u8, dst: []u8): usize {
     return di
 }
 export function compressRleBound(inputBytes: usize): usize { return inputBytes * 2 as usize }
+
+export function deflateRle(src: []u8, dst: []u8): usize { return compressRle(src, dst) }
+export function deflateRleBound(inputBytes: usize): usize { return compressRleBound(inputBytes) }
+export function deflateRleDecode(src: []u8, dst: []u8): usize {
+    if len(src) == 0 as usize || len(src) % 2 as usize != 0 as usize { return 0 as usize }
+    let i: usize = 0 as usize
+    let out: usize = 0 as usize
+    while i < len(src) {
+        let count: usize = src[i] as usize
+        if count == 0 as usize || out + count > len(dst) { return 0 as usize }
+        let j: usize = 0 as usize
+        while j < count { dst[out] = src[i + 1 as usize] out = out + 1 as usize j = j + 1 as usize }
+        i = i + 2 as usize
+    }
+    return out
+}

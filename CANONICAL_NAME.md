@@ -1,4 +1,4 @@
-# Deflate
+# noqeri-compress
 
 Canonical Noqeri ecosystem package for **Compression**.
 

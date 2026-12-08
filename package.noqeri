@@ -1,5 +1,5 @@
 package {
-    name: "noqeri/deflate"
+    name: "noqeri/compress"
     version: "1.1.0"
     edition: "2026"
     entry: "src/compress.noqeri"

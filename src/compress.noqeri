@@ -1,23 +1,40 @@
 // SPDX-License-Identifier: Apache-2.0
 module noqeri.compress
 
+// RLE wire format: pairs of (nonzero count, byte). Source and destination
+// must not overlap. Failure returns zero and leaves destination unchanged.
+function compressRun(src: []u8, pos: usize): usize {
+    let run: usize = 1 as usize
+    while run < len(src) - pos && run < 255 as usize && src[pos + run] == src[pos] { run = run + 1 as usize }
+    return run
+}
 export function compressRle(src: []u8, dst: []u8): usize {
-    if len(src) == 0 as usize || len(dst) < 2 as usize { return 0 as usize }
+    if len(src) == 0 as usize { return 0 as usize }
     let si: usize = 0 as usize
     let di: usize = 0 as usize
-    while si < len(src) && di + 1 as usize < len(dst) {
-        let value: u8 = src[si]
-        let run: usize = 1 as usize
-        while si + run < len(src) && run < 255 as usize && src[si + run] == value { run = run + 1 as usize }
+    while si < len(src) {
+        if len(dst) - di < 2 as usize { return 0 as usize }
+        di = di + 2 as usize
+        si = si + compressRun(src, si)
+    }
+    si = 0 as usize
+    di = 0 as usize
+    while si < len(src) {
+        let run: usize = compressRun(src, si)
         dst[di] = run as u8
-        dst[di + 1 as usize] = value
+        dst[di + 1 as usize] = src[si]
         di = di + 2 as usize
         si = si + run
     }
     return di
 }
-export function compressRleBound(inputBytes: usize): usize { return inputBytes * 2 as usize }
+export function compressRleBound(inputBytes: usize): usize {
+    let maximum: usize = 0 as usize - 1 as usize
+    if inputBytes > maximum / 2 as usize { return 0 as usize }
+    return inputBytes * 2 as usize
+}
 
+// Legacy aliases: these are RLE, NOT RFC 1951 DEFLATE.
 export function deflateRle(src: []u8, dst: []u8): usize { return compressRle(src, dst) }
 export function deflateRleBound(inputBytes: usize): usize { return compressRleBound(inputBytes) }
 export function deflateRleDecode(src: []u8, dst: []u8): usize {
@@ -26,7 +43,14 @@ export function deflateRleDecode(src: []u8, dst: []u8): usize {
     let out: usize = 0 as usize
     while i < len(src) {
         let count: usize = src[i] as usize
-        if count == 0 as usize || out + count > len(dst) { return 0 as usize }
+        if count == 0 as usize || count > len(dst) - out { return 0 as usize }
+        out = out + count
+        i = i + 2 as usize
+    }
+    i = 0 as usize
+    out = 0 as usize
+    while i < len(src) {
+        let count: usize = src[i] as usize
         let j: usize = 0 as usize
         while j < count { dst[out] = src[i + 1 as usize] out = out + 1 as usize j = j + 1 as usize }
         i = i + 2 as usize

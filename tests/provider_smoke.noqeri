@@ -1,0 +1,21 @@
+import "../src/provider.noqeri"
+function require(ok: bool): void { if !ok { print("NOQERI_TEST_FAILURE") } }
+let src: [u8; 512]
+let encoded: [u8; 1024]
+let decoded: [u8; 512]
+let i: usize = 0 as usize
+while i < 512 as usize { src[i] = (i % 7 as usize) as u8 i = i + 1 as usize }
+let format: i32 = 0 as i32
+while format <= 3 as i32 {
+    let n: isize = codecEncode(format, &src[0 as usize], 512 as usize, &encoded[0 as usize], 1024 as usize, 3 as i32)
+    require(n > 0 as isize && n < 512 as isize)
+    if n > 0 as isize {
+        require(codecDecode(format, &encoded[0 as usize], n as usize, &decoded[0 as usize], 512 as usize) == 512 as isize)
+        i = 0 as usize
+        while i < 512 as usize { require(src[i] == decoded[i]) i = i + 1 as usize }
+        require(codecDecode(format, &encoded[0 as usize], n as usize, &decoded[0 as usize], 1 as usize) < 0 as isize)
+        if n > 1 as isize { require(codecDecode(format, &encoded[0 as usize], n as usize - 1 as usize, &decoded[0 as usize], 512 as usize) < 0 as isize) }
+    }
+    format = format + 1 as i32
+}
+print("provider tests: OK")

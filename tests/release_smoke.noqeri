@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: Apache-2.0
+import "../src/compress.noqeri"
+
+function require(ok: bool): void { if !ok { print("NOQERI_TEST_FAILURE") } }
+
+let a: [u8; 4]
+a[0 as usize] = 7 as u8 a[1 as usize] = 7 as u8 a[2 as usize] = 8 as u8 a[3 as usize] = 9 as u8
+let encoded: [u8; 8]
+let decoded: [u8; 4]
+encoded[0 as usize] = 99 as u8
+require(compressRle(slice(&a[0 as usize], 4 as usize), slice(&encoded[0 as usize], 2 as usize)) == 0 as usize)
+require(encoded[0 as usize] == 99 as u8)
+let n: usize = compressRle(slice(&a[0 as usize], 4 as usize), slice(&encoded[0 as usize], 8 as usize))
+require(n == 6 as usize)
+require(deflateRleDecode(slice(&encoded[0 as usize], n), slice(&decoded[0 as usize], 4 as usize)) == 4 as usize)
+require(decoded[0 as usize] == 7 as u8 && decoded[1 as usize] == 7 as u8 && decoded[2 as usize] == 8 as u8 && decoded[3 as usize] == 9 as u8)
+decoded[0 as usize] = 99 as u8
+require(deflateRleDecode(slice(&encoded[0 as usize], n), slice(&decoded[0 as usize], 3 as usize)) == 0 as usize)
+require(decoded[0 as usize] == 99 as u8)
+encoded[0 as usize] = 0 as u8
+require(deflateRleDecode(slice(&encoded[0 as usize], n), slice(&decoded[0 as usize], 4 as usize)) == 0 as usize)
+print("noqeri-compress package tests: OK")
